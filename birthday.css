@@ -102,7 +102,7 @@ body[data-view="flowers"] .birthday-scene {
 }
 
 body[data-card-state="open"] .birthday-card {
-  transform: translateX(var(--spread));
+  transform: translate(var(--spread), var(--open-drop, 0px)) rotateZ(-3deg);
 }
 
 .card-cover,
@@ -407,15 +407,12 @@ body[data-card-state="open"] .birthday-controls {
   .birthday-scene {
     --card-width: min(76vw, 340px);
     --spread: min(4vw, 17px);
+    --open-drop: min(7vh, 52px);
     width: 100%;
   }
 
   .birthday-card {
     min-block-size: clamp(350px, 59vh, 475px);
-  }
-
-  body[data-card-state="open"] .birthday-card {
-    transform: translate(var(--spread), min(7vh, 52px));
   }
 
   body[data-card-state="open"] .card-cover {
