@@ -2,107 +2,52 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Botanical Point-Lines Studio</title>
-<style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0;
-    height: 100%;
-    background: #000;
-    overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    user-select: none;
-    touch-action: none;
-  }
-  canvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-  #ui {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 10px;
-    max-width: calc(100vw - 24px);
-    overflow-x: auto;
-    scrollbar-width: none;
-    background: rgba(14, 14, 18, 0.72);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-  }
-  #ui::-webkit-scrollbar { display: none; }
-  .pill {
-    appearance: none;
-    border: 1px solid transparent;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 12.5px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    padding: 6px 13px;
-    border-radius: 999px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.22s ease;
-  }
-  .pill:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-  }
-  .pill.active {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.16);
-    border-color: rgba(255, 255, 255, 0.28);
-    box-shadow: 0 2px 10px rgba(255, 255, 255, 0.08);
-  }
-  #badge {
-    position: fixed;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 10;
-    color: rgba(255, 255, 255, 0.48);
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    pointer-events: none;
-    white-space: nowrap;
-    transition: opacity 0.28s ease, transform 0.28s ease;
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a101b">
+<title>A Birthday in Bloom</title>
+<link rel="stylesheet" href="birthday.css">
+<script src="birthday.js" defer></script>
 </head>
-<body>
-<div id="badge">Lily &middot; Point-Lines</div>
-<canvas id="gl"></canvas>
-<nav id="ui" aria-label="Flower selector">
-  <button class="pill active" data-flower="lily">Lily</button>
-  <button class="pill" data-flower="rose">Rose</button>
-  <button class="pill" data-flower="spider">Spider Lily</button>
-  <button class="pill" data-flower="sunflower">Sunflower</button>
-  <button class="pill" data-flower="lavender">Lavender</button>
-  <button class="pill" data-flower="hydrangea">Hydrangea</button>
-  <button class="pill" data-flower="bouquet">Mixed Bouquet</button>
-</nav>
+<body data-card-state="closed">
+<!-- Botanical renderer adapted for this local card from https://github.com/cloneyou/ulip-point-lines -->
+<canvas id="gl" aria-hidden="true"></canvas>
+<main class="birthday-stage" aria-label="Birthday card">
+  <div class="birthday-scene">
+    <div class="birthday-card">
+      <section id="birthday-message" class="card-message" aria-labelledby="birthday-title" inert>
+        <h1 id="birthday-title" class="message-title" tabindex="-1">Happy<br>Birthday!</h1>
+        <p class="message-copy">I hope this year brings you more of the things that make you light up, and plenty of time to enjoy them.</p>
+        <p class="message-signoff">Here’s to you.</p>
+      </section>
+      <button class="card-cover" id="open-card" type="button" aria-expanded="false" aria-controls="birthday-message" aria-label="Open your birthday card">
+        <span class="cover-front">
+          <span class="cover-ornament" aria-hidden="true"></span>
+          <span class="cover-title">A Birthday<br><em>in Bloom</em></span>
+          <span class="cover-instruction" aria-hidden="true">Open card</span>
+        </span>
+        <span class="cover-back" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+  <div class="birthday-controls" inert>
+    <button id="close-card" type="button">Close card</button>
+    <button id="flower-motion" type="button">Pause flowers</button>
+  </div>
+</main>
 
 <script>
+(() => {
 // ============================================================================
 // 1. WEBGL CONTEXT & DETERMINISTIC MATH UTILITIES
 // ============================================================================
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
-const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+const motionButton = document.getElementById('flower-motion');
+const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+if (!gl) {
+  if (motionButton) motionButton.hidden = true;
+  return;
+}
 
 let _s = 20261110;
 function seedRng(s = 20261110) { _s = s >>> 0; }
@@ -1149,7 +1094,7 @@ const FS = `
 precision mediump float;
 varying vec4 vC;
 void main() {
-  gl_FragColor = vC;
+  gl_FragColor = vec4(vC.rgb * vC.a, vC.a);
 }
 `;
 
@@ -1199,175 +1144,91 @@ function bindBuf(o) {
 }
 
 const FLOWER_META = {
-  lily:      { label: 'Lily · Point-Lines',           camW: 6.2, camY: 0.24, spanY: 2.15, spanX: 1.95, build: buildLilyScene },
-  rose:      { label: 'Garden Rose · Point-Lines',    camW: 7.2, camY: 0.26, spanY: 2.65, spanX: 2.45, build: buildRoseScene },
-  spider:    { label: 'Red Spider Lily · Point-Lines',camW: 7.6, camY: 0.28, spanY: 2.85, spanX: 2.65, build: buildSpiderLilyScene },
-  sunflower: { label: 'Sunflower · Point-Lines',      camW: 7.4, camY: 0.26, spanY: 2.75, spanX: 2.55, build: buildSunflowerScene },
-  lavender:  { label: 'Lavender · Point-Lines',       camW: 7.4, camY: 0.26, spanY: 2.75, spanX: 2.45, build: buildLavenderScene },
-  hydrangea: { label: 'Hydrangea · Point-Lines',      camW: 7.2, camY: 0.26, spanY: 2.65, spanX: 2.45, build: buildHydrangeaScene },
-  bouquet:   { label: 'Mixed Bouquet · Point-Lines',  camW: 7.8, camY: 0.28, spanY: 2.95, spanX: 2.75, build: buildBouquetScene }
+  lily:      { camW: 6.2, camY: 0.24, spanY: 2.15, spanX: 1.95, build: buildLilyScene },
+  rose:      { camW: 7.2, camY: 0.26, spanY: 2.65, spanX: 2.45, build: buildRoseScene },
+  spider:    { camW: 7.6, camY: 0.28, spanY: 2.85, spanX: 2.65, build: buildSpiderLilyScene },
+  sunflower: { camW: 7.4, camY: 0.26, spanY: 2.75, spanX: 2.55, build: buildSunflowerScene },
+  lavender:  { camW: 7.4, camY: 0.26, spanY: 2.75, spanX: 2.45, build: buildLavenderScene },
+  hydrangea: { camW: 7.2, camY: 0.26, spanY: 2.65, spanX: 2.45, build: buildHydrangeaScene },
+  bouquet:   { camW: 7.8, camY: 0.28, spanY: 2.95, spanX: 2.75, build: buildBouquetScene }
 };
 
 const FLOWER_KEYS = Object.keys(FLOWER_META);
-let currentFlower = 'lily';
-const badgeEl = document.getElementById('badge');
+const FLOWER_INTERVAL = 5.2;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let currentFlower = FLOWER_KEYS[0];
+let cardOpen = false;
+let paused = reducedMotion.matches;
+let rendererAvailable = true;
+let frameId = null;
+let lastFrame = null;
+let t = 0;
+let nextFlowerAt = FLOWER_INTERVAL;
 
 // Bloom transition state machine: 'closing' -> swap -> 'opening' -> 'idle'
 const bloom = {
-  phase: 'opening',
-  progress: 0.0,
-  pendingKey: null,
-  dir: 1.0
+  phase: 'idle',
+  progress: 1,
+  pendingKey: null
 };
 
 function applyFlowerGeometry(key) {
-  const meta = FLOWER_META[key];
-  if (!meta) return;
   currentFlower = key;
-
-  badgeEl.style.opacity = '0';
-  badgeEl.style.transform = 'translateX(-50%) translateY(-4px)';
-  setTimeout(() => {
-    badgeEl.textContent = meta.label;
-    badgeEl.style.opacity = '1';
-    badgeEl.style.transform = 'translateX(-50%) translateY(0)';
-  }, 140);
-
-  document.querySelectorAll('.pill').forEach(btn => {
-    const active = btn.dataset.flower === key;
-    btn.classList.toggle('active', active);
-    if (active) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  });
+  cv.dataset.flower = key;
 
   seedRng(20261110);
   clearBuffers();
-  meta.build();
+  FLOWER_META[key].build();
 
   uploadBuf(B.pts, PTS);
   uploadBuf(B.hair, HAIR);
   uploadBuf(B.fil, FIL);
   uploadBuf(B.conn, CONN);
+
+  // The draw calls use GPU buffers after upload.
+  clearBuffers();
 }
 
-function transitionToFlower(key, dir = 1.0) {
-  if (!FLOWER_META[key]) return;
-  if (key === currentFlower && bloom.phase === 'idle') return;
-  bloom.dir = dir;
-  bloom.pendingKey = key;
-  // If already mid-close, keep closing; otherwise fold current flower inward first
-  if (bloom.phase !== 'closing') {
-    bloom.phase = 'closing';
-  }
-}
-
-function stepFlower(delta) {
-  const idx = FLOWER_KEYS.indexOf(bloom.pendingKey || currentFlower);
-  const nextIdx = (idx + delta + FLOWER_KEYS.length) % FLOWER_KEYS.length;
-  transitionToFlower(FLOWER_KEYS[nextIdx], delta >= 0 ? 1.0 : -1.0);
-}
-
-document.getElementById('ui').addEventListener('click', e => {
-  const btn = e.target.closest('.pill');
-  if (btn && btn.dataset.flower) {
-    const curIdx = FLOWER_KEYS.indexOf(currentFlower);
-    const nextIdx = FLOWER_KEYS.indexOf(btn.dataset.flower);
-    transitionToFlower(btn.dataset.flower, nextIdx >= curIdx ? 1.0 : -1.0);
-  }
-});
-
-// Load initial flower and unfurl on page open
-applyFlowerGeometry('lily');
-bloom.phase = 'opening';
-bloom.progress = 0.0;
-
-// Viewport & Responsive Sizing
-let W, H, DPR;
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth;
-  H = innerHeight;
-  cv.width = W * DPR;
-  cv.height = H * DPR;
-  gl.viewport(0, 0, cv.width, cv.height);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.round(cv.clientWidth * pixelRatio);
+  const height = Math.round(cv.clientHeight * pixelRatio);
+  if (!width || !height) return;
+  if (cv.width !== width || cv.height !== height) {
+    cv.width = width;
+    cv.height = height;
+  }
+  if (rendererAvailable && !document.hidden) renderFrame();
 }
-addEventListener('resize', resize);
-resize();
 
-// Mouse, Touch Drag & Pinch-to-Zoom Controls
-const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
-const zoom = { cur: 1.0, target: 1.0 };
-let isDragging = false, lastX = 0, lastY = 0, pinchDist = 0;
+function canAnimate() {
+  return rendererAvailable && cardOpen && !paused && !document.hidden;
+}
 
-cv.addEventListener('pointerdown', e => {
-  isDragging = true;
-  lastX = e.clientX;
-  lastY = e.clientY;
-});
-addEventListener('pointerup', () => { isDragging = false; });
-addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse' && !isDragging) {
-    mouse.tx = (e.clientX / W) * 2 - 1;
-    mouse.ty = (e.clientY / H) * 2 - 1;
-  } else if (isDragging) {
-    const dx = (e.clientX - lastX) / Math.max(W, 1);
-    const dy = (e.clientY - lastY) / Math.max(H, 1);
-    lastX = e.clientX;
-    lastY = e.clientY;
-    mouse.tx = clamp(mouse.tx + dx * 2.4, -1.4, 1.4);
-    mouse.ty = clamp(mouse.ty + dy * 2.4, -1.4, 1.4);
+function syncPlayback() {
+  if (motionButton) motionButton.textContent = paused ? 'Play flowers' : 'Pause flowers';
+
+  if (canAnimate() && frameId === null) {
+    frameId = requestAnimationFrame(frameLoop);
+  } else if (!canAnimate() && frameId !== null) {
+    cancelAnimationFrame(frameId);
+    frameId = null;
+    lastFrame = null;
   }
-});
-
-cv.addEventListener('touchstart', e => {
-  if (e.touches.length === 2) {
-    pinchDist = Math.hypot(
-      e.touches[0].clientX - e.touches[1].clientX,
-      e.touches[0].clientY - e.touches[1].clientY
-    );
-  }
-}, { passive: true });
-
-cv.addEventListener('touchmove', e => {
-  if (e.touches.length === 2) {
-    const d = Math.hypot(
-      e.touches[0].clientX - e.touches[1].clientX,
-      e.touches[0].clientY - e.touches[1].clientY
-    );
-    if (pinchDist > 0) {
-      zoom.target = clamp(zoom.target * (d / pinchDist), 0.55, 2.10);
-    }
-    pinchDist = d;
-  }
-}, { passive: true });
-
-addEventListener('wheel', e => {
-  e.preventDefault();
-  zoom.target = clamp(zoom.target * Math.exp(-e.deltaY * 0.0012), 0.55, 2.10);
-}, { passive: false });
-
-// Keyboard Navigation: Arrow Keys, Number Keys & Space Pause
-let paused = false, t = 0, last = performance.now();
-addEventListener('keydown', e => {
-  if (e.key === ' ') {
-    paused = !paused;
-    e.preventDefault();
-  } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-    e.preventDefault();
-    stepFlower(1);
-  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-    e.preventDefault();
-    stepFlower(-1);
-  } else if (e.key >= '1' && e.key <= '7') {
-    const idx = Number(e.key) - 1;
-    const curIdx = FLOWER_KEYS.indexOf(currentFlower);
-    transitionToFlower(FLOWER_KEYS[idx], idx >= curIdx ? 1.0 : -1.0);
-  }
-});
+}
 
 function frameLoop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  if (!paused) t += dt;
+  const elapsed = lastFrame === null ? 0 : (now - lastFrame) / 1000;
+  const dt = Math.min(0.05, elapsed);
+  lastFrame = now;
+  t += elapsed;
+
+  if (bloom.phase === 'idle' && t >= nextFlowerAt) {
+    const nextIndex = (FLOWER_KEYS.indexOf(currentFlower) + 1) % FLOWER_KEYS.length;
+    bloom.pendingKey = FLOWER_KEYS[nextIndex];
+    bloom.phase = 'closing';
+    nextFlowerAt = t + FLOWER_INTERVAL;
+  }
 
   // Advance bloom transition state machine
   if (bloom.phase === 'closing') {
@@ -1386,12 +1247,14 @@ function frameLoop(now) {
     }
   }
 
-  mouse.x += (mouse.tx - mouse.x) * 0.06;
-  mouse.y += (mouse.ty - mouse.y) * 0.06;
-  zoom.cur += (zoom.target - zoom.cur) * 0.08;
+  renderFrame();
+  frameId = requestAnimationFrame(frameLoop);
+}
 
-  const ay = Math.sin(t * 0.23) * 0.10 + mouse.x * 0.32;
-  const ax = Math.sin(t * 0.17 + 1.0) * 0.04 + mouse.y * 0.18;
+function renderFrame() {
+  gl.viewport(0, 0, cv.width, cv.height);
+  const ay = Math.sin(t * 0.23) * 0.10;
+  const ax = Math.sin(t * 0.17 + 1.0) * 0.04;
   const cy = Math.cos(ay), sy = Math.sin(ay);
   const cx = Math.cos(ax), sx = Math.sin(ax);
 
@@ -1406,7 +1269,7 @@ function frameLoop(now) {
   const baseF = Math.min(meta.camW / meta.spanY, (meta.camW * asp) / meta.spanX);
 
   gl.depthMask(true);
-  gl.clearColor(0, 0, 0, 1);
+  gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
@@ -1416,11 +1279,11 @@ function frameLoop(now) {
   gl.uniform1f(U.uAsp, asp);
   gl.uniform1f(U.uCamW, meta.camW);
   gl.uniform1f(U.uCamY, meta.camY);
-  gl.uniform1f(U.uF, baseF * zoom.cur);
-  gl.uniform1f(U.uPs, Math.max(1.45, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.25 * Math.sqrt(zoom.cur)));
+  gl.uniform1f(U.uF, baseF);
+  gl.uniform1f(U.uPs, Math.max(1.45, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.25));
   gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));
   gl.uniform1f(U.uBloom, bloom.progress);
-  gl.uniform1f(U.uDir, bloom.dir);
+  gl.uniform1f(U.uDir, 1);
 
   // 1. Opaque point-cloud pass
   gl.disable(gl.BLEND);
@@ -1432,7 +1295,7 @@ function frameLoop(now) {
 
   // 2. Blended gossamer background lines, continuous stamen filaments & cilia
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.depthMask(false);
 
   if (B.conn.n > 0) {
@@ -1454,10 +1317,50 @@ function frameLoop(now) {
     bindBuf(B.hair);
     gl.drawArrays(gl.LINES, 0, B.hair.n);
   }
-
-  requestAnimationFrame(frameLoop);
 }
-requestAnimationFrame(frameLoop);
+
+applyFlowerGeometry(currentFlower);
+resize();
+const canvasResize = new ResizeObserver(resize);
+canvasResize.observe(cv);
+window.addEventListener('resize', resize);
+
+document.addEventListener('birthday:opened', () => {
+  if (cardOpen) return;
+  cardOpen = true;
+  nextFlowerAt = t + FLOWER_INTERVAL;
+  syncPlayback();
+});
+document.addEventListener('birthday:closed', () => {
+  cardOpen = false;
+  syncPlayback();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) resize();
+  syncPlayback();
+});
+motionButton?.addEventListener('click', () => {
+  paused = !paused;
+  syncPlayback();
+});
+reducedMotion.addEventListener('change', () => {
+  paused = reducedMotion.matches;
+  if (paused && bloom.phase !== 'idle') {
+    bloom.phase = 'idle';
+    bloom.progress = 1;
+    bloom.pendingKey = null;
+    nextFlowerAt = t + FLOWER_INTERVAL;
+    if (!document.hidden) renderFrame();
+  }
+  syncPlayback();
+});
+cv.addEventListener('webglcontextlost', () => {
+  rendererAvailable = false;
+  if (motionButton) motionButton.hidden = true;
+  syncPlayback();
+});
+syncPlayback();
+})();
 </script>
 </body>
 </html>
