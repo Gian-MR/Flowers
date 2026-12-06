@@ -12,7 +12,7 @@
 <!-- Botanical renderer adapted for this local card from https://github.com/cloneyou/ulip-point-lines -->
 <canvas id="gl" aria-hidden="true"></canvas>
 <main class="birthday-stage" aria-label="Birthday card">
-  <div class="birthday-scene">
+  <div class="birthday-scene" id="card-scene">
     <div class="birthday-card">
       <section id="birthday-message" class="card-message" aria-labelledby="birthday-title" inert>
         <h1 id="birthday-title" class="message-title" tabindex="-1">Happy<br>Birthday!</h1>
@@ -30,6 +30,7 @@
     </div>
   </div>
   <div class="birthday-controls" inert>
+    <button id="flower-view" type="button" aria-controls="card-scene" aria-expanded="true">Just flowers</button>
     <button id="close-card" type="button">Close card</button>
     <button id="flower-motion" type="button">Pause flowers</button>
   </div>
@@ -43,9 +44,11 @@
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
 const motionButton = document.getElementById('flower-motion');
+const flowerViewButton = document.getElementById('flower-view');
 const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
 if (!gl) {
   if (motionButton) motionButton.hidden = true;
+  flowerViewButton.hidden = true;
   return;
 }
 
@@ -1357,6 +1360,7 @@ reducedMotion.addEventListener('change', () => {
 cv.addEventListener('webglcontextlost', () => {
   rendererAvailable = false;
   if (motionButton) motionButton.hidden = true;
+  document.dispatchEvent(new Event('birthday:flowers-unavailable'));
   syncPlayback();
 });
 syncPlayback();

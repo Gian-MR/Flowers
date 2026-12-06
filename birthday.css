@@ -50,11 +50,19 @@ button:focus-visible {
   height: 100%;
   opacity: 0.44;
   pointer-events: none;
-  transition: opacity 760ms var(--ease-out);
+  transition: opacity 760ms var(--ease-out), transform 760ms var(--ease-out);
 }
 
 body[data-card-state="open"] #gl {
-  opacity: 0.93;
+  opacity: 1;
+  transform: translateX(7vw);
+}
+
+body[data-view="flowers"] #gl {
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(100svh - 72px);
+  transform: none;
 }
 
 .birthday-stage {
@@ -70,12 +78,17 @@ body[data-card-state="open"] #gl {
 
 .birthday-scene {
   --card-width: clamp(270px, 35vw, 390px);
-  --spread: min(16.9vw, 163px);
+  --spread: min(13vw, 125px);
   position: relative;
   display: grid;
   width: min(70%, 1030px);
   place-items: center;
   perspective: 1800px;
+  transition: opacity 240ms var(--ease-out);
+}
+
+body[data-view="flowers"] .birthday-scene {
+  opacity: 0;
 }
 
 .birthday-card {
@@ -117,7 +130,7 @@ body[data-card-state="open"] .birthday-card {
 }
 
 body[data-card-state="open"] .card-cover {
-  transform: translateZ(2px) rotateY(-148deg);
+  transform: translateZ(2px) rotateY(-127deg);
   pointer-events: none;
 }
 
@@ -345,6 +358,11 @@ body[data-card-state="open"] .birthday-controls {
   display: none;
 }
 
+.birthday-controls #flower-view {
+  color: var(--night);
+  background: var(--foil-highlight);
+}
+
 @media (hover: hover) and (pointer: fine) {
   body[data-card-state="closed"] .birthday-card:hover {
     transform: translateY(-5px) rotateZ(-3deg) rotateY(-4deg) rotateX(2deg);
@@ -359,6 +377,10 @@ body[data-card-state="open"] .birthday-controls {
     color: var(--night);
     background: var(--foil-highlight);
   }
+
+  .birthday-controls #flower-view:hover {
+    background: #ffe6c4;
+  }
 }
 
 @media (max-width: 740px) {
@@ -370,7 +392,11 @@ body[data-card-state="open"] .birthday-controls {
   }
 
   body[data-card-state="open"] #gl {
-    opacity: 0.83;
+    transform: translateY(-5svh);
+  }
+
+  body[data-view="flowers"] #gl {
+    transform: none;
   }
 
   .birthday-stage {
@@ -389,7 +415,7 @@ body[data-card-state="open"] .birthday-controls {
   }
 
   body[data-card-state="open"] .birthday-card {
-    transform: translate(var(--spread), min(4vh, 35px));
+    transform: translate(var(--spread), min(7vh, 52px));
   }
 
   body[data-card-state="open"] .card-cover {
@@ -435,6 +461,7 @@ body[data-card-state="open"] .birthday-controls {
 
 @media (prefers-reduced-motion: reduce) {
   #gl,
+  .birthday-scene,
   .birthday-card,
   .card-cover,
   .birthday-controls,
