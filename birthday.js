@@ -5,6 +5,72 @@ const controls = document.querySelector('.birthday-controls');
 const closeButton = document.getElementById('close-card');
 const scene = document.getElementById('card-scene');
 const flowerView = document.getElementById('flower-view');
+const card = document.querySelector('.birthday-card');
+const flowerCanvas = document.getElementById('gl');
+
+function bindDrag(surface, onMove) {
+  let pointer = null;
+  let lastX = 0;
+  let lastY = 0;
+  let dragged = false;
+
+  surface.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
+    pointer = event.pointerId;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    dragged = false;
+    event.target.setPointerCapture(pointer);
+  });
+
+  surface.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== pointer) return;
+    const dx = event.clientX - lastX;
+    const dy = event.clientY - lastY;
+    if (!dragged) {
+      if (Math.hypot(dx, dy) < 5) return;
+      dragged = true;
+      surface.dataset.dragging = '';
+      surface.setPointerCapture(pointer);
+    }
+    lastX = event.clientX;
+    lastY = event.clientY;
+    onMove(dx, dy);
+  });
+
+  function endDrag(event) {
+    if (event.pointerId !== pointer) return;
+    pointer = null;
+    delete surface.dataset.dragging;
+  }
+
+  surface.addEventListener('pointerup', endDrag);
+  surface.addEventListener('pointercancel', endDrag);
+  surface.addEventListener('lostpointercapture', (event) => {
+    if (event.target === surface) endDrag(event);
+  });
+  surface.addEventListener('click', (event) => {
+    if (dragged && event.detail > 0) event.stopPropagation();
+  }, true);
+}
+
+let cardX = 0;
+let cardY = 0;
+bindDrag(card, (dx, dy) => {
+  cardX = Math.max(-85, Math.min(85, cardX + dx));
+  cardY = Math.max(-65, Math.min(65, cardY + dy));
+  const x = Math.tanh(cardX / 45);
+  const y = Math.tanh(cardY / 36);
+  const travelX = Math.min(36, window.innerWidth * 0.045);
+  card.style.translate = `${x * travelX}px ${y * 24}px`;
+  const pitch = -y * 8;
+  const yaw = x * 9;
+  card.style.rotate = pitch || yaw ? `${pitch} ${yaw} 0 ${Math.hypot(pitch, yaw)}deg` : 'none';
+});
+
+bindDrag(flowerCanvas, (dx, dy) => {
+  flowerCanvas.dispatchEvent(new CustomEvent('birthday:flower-drag', { detail: { dx, dy } }));
+});
 
 function setFlowersOnly(flowersOnly) {
   document.body.dataset.view = flowersOnly ? 'flowers' : 'card';

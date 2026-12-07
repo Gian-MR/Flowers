@@ -58,6 +58,12 @@ body[data-card-state="open"] #gl {
   transform: translateX(7vw);
 }
 
+body[data-card-state="open"] #gl[data-flower] {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
 body[data-view="flowers"] #gl {
   inset: 0 0 auto;
   width: 100%;
@@ -68,6 +74,7 @@ body[data-view="flowers"] #gl {
 .birthday-stage {
   isolation: isolate;
   position: relative;
+  pointer-events: none;
   display: grid;
   grid-template-rows: 1fr auto;
   gap: clamp(12px, 3vh, 30px);
@@ -99,6 +106,20 @@ body[data-view="flowers"] .birthday-scene {
   transform: rotateZ(-4deg) rotateY(-8deg) rotateX(3deg);
   transform-style: preserve-3d;
   transition: transform var(--turn-duration) var(--ease-out);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.birthday-scene[inert] .birthday-card {
+  pointer-events: none;
+}
+
+body[data-card-state="open"] #gl[data-flower][data-dragging],
+.birthday-card[data-dragging],
+.birthday-card[data-dragging] .card-cover {
+  cursor: grabbing;
 }
 
 body[data-card-state="open"] .birthday-card {
@@ -337,8 +358,11 @@ body[data-card-state="open"] .card-cover {
 
 body[data-card-state="open"] .birthday-controls {
   opacity: 1;
-  pointer-events: auto;
   transition-delay: 420ms;
+}
+
+body[data-card-state="open"] .birthday-controls button {
+  pointer-events: auto;
 }
 
 .birthday-controls button {

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a101b">
 <title>A Birthday in Bloom</title>
-<link rel="stylesheet" href="birthday.css">
-<script src="birthday.js" defer></script>
+<link rel="stylesheet" href="birthday.css?v=2">
+<script src="birthday.js?v=2" defer></script>
 </head>
 <body data-card-state="closed">
 <!-- Botanical renderer adapted for this local card from https://github.com/cloneyou/ulip-point-lines -->
@@ -1167,6 +1167,8 @@ let frameId = null;
 let lastFrame = null;
 let t = 0;
 let nextFlowerAt = FLOWER_INTERVAL;
+let orbitYaw = 0;
+let orbitPitch = 0;
 
 // Bloom transition state machine: 'closing' -> swap -> 'opening' -> 'idle'
 const bloom = {
@@ -1256,8 +1258,8 @@ function frameLoop(now) {
 
 function renderFrame() {
   gl.viewport(0, 0, cv.width, cv.height);
-  const ay = Math.sin(t * 0.23) * 0.10;
-  const ax = Math.sin(t * 0.17 + 1.0) * 0.04;
+  const ay = orbitYaw + Math.sin(t * 0.23) * 0.10;
+  const ax = orbitPitch + Math.sin(t * 0.17 + 1.0) * 0.04;
   const cy = Math.cos(ay), sy = Math.sin(ay);
   const cx = Math.cos(ax), sx = Math.sin(ax);
 
@@ -1327,6 +1329,13 @@ resize();
 const canvasResize = new ResizeObserver(resize);
 canvasResize.observe(cv);
 window.addEventListener('resize', resize);
+cv.addEventListener('birthday:flower-drag', ({ detail: { dx, dy } }) => {
+  if (!cardOpen || !rendererAvailable) return;
+  orbitYaw = (orbitYaw + dx * 0.009) % TAU;
+  orbitPitch = clamp(orbitPitch + dy * 0.009, -0.55, 0.55);
+  nextFlowerAt = Math.max(nextFlowerAt, t + 1.5);
+  if (!canAnimate()) renderFrame();
+});
 
 document.addEventListener('birthday:opened', () => {
   if (cardOpen) return;
