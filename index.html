@@ -1158,6 +1158,8 @@ const FLOWER_META = {
 
 const FLOWER_KEYS = Object.keys(FLOWER_META);
 const FLOWER_INTERVAL = 5.2;
+const ORBIT_YAW_LIMIT = 35 * Math.PI / 180;
+const ORBIT_PITCH_LIMIT = 25 * Math.PI / 180;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let currentFlower = FLOWER_KEYS[0];
 let cardOpen = false;
@@ -1331,8 +1333,8 @@ canvasResize.observe(cv);
 window.addEventListener('resize', resize);
 cv.addEventListener('birthday:flower-drag', ({ detail: { dx, dy } }) => {
   if (!cardOpen || !rendererAvailable) return;
-  orbitYaw = (orbitYaw + dx * 0.009) % TAU;
-  orbitPitch = clamp(orbitPitch + dy * 0.009, -0.55, 0.55);
+  orbitYaw = clamp(orbitYaw + dx * 0.009, -ORBIT_YAW_LIMIT, ORBIT_YAW_LIMIT);
+  orbitPitch = clamp(orbitPitch + dy * 0.009, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
   nextFlowerAt = Math.max(nextFlowerAt, t + 1.5);
   if (!canAnimate()) renderFrame();
 });
