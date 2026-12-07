@@ -60,7 +60,6 @@ body[data-card-state="open"] #gl {
 
 body[data-card-state="open"] #gl[data-flower] {
   pointer-events: auto;
-  cursor: grab;
   touch-action: none;
 }
 
@@ -116,7 +115,6 @@ body[data-view="flowers"] .birthday-scene {
   pointer-events: none;
 }
 
-body[data-card-state="open"] #gl[data-flower][data-dragging],
 .birthday-card[data-dragging],
 .birthday-card[data-dragging] .card-cover {
   cursor: grabbing;

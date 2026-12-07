@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a101b">
 <title>A Birthday in Bloom</title>
-<link rel="stylesheet" href="birthday.css?v=2">
-<script src="birthday.js?v=2" defer></script>
+<link rel="stylesheet" href="birthday.css?v=3">
+<script src="birthday.js?v=3" defer></script>
 </head>
 <body data-card-state="closed">
 <!-- Botanical renderer adapted for this local card from https://github.com/cloneyou/ulip-point-lines -->
@@ -1171,6 +1171,7 @@ let t = 0;
 let nextFlowerAt = FLOWER_INTERVAL;
 let orbitYaw = 0;
 let orbitPitch = 0;
+let orbitFramePending = false;
 
 // Bloom transition state machine: 'closing' -> swap -> 'opening' -> 'idle'
 const bloom = {
@@ -1331,12 +1332,30 @@ resize();
 const canvasResize = new ResizeObserver(resize);
 canvasResize.observe(cv);
 window.addEventListener('resize', resize);
-cv.addEventListener('birthday:flower-drag', ({ detail: { dx, dy } }) => {
+function setFlowerOrbit(yaw, pitch) {
   if (!cardOpen || !rendererAvailable) return;
-  orbitYaw = clamp(orbitYaw + dx * 0.009, -ORBIT_YAW_LIMIT, ORBIT_YAW_LIMIT);
-  orbitPitch = clamp(orbitPitch + dy * 0.009, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
+  orbitYaw = clamp(yaw, -ORBIT_YAW_LIMIT, ORBIT_YAW_LIMIT);
+  orbitPitch = clamp(pitch, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
   nextFlowerAt = Math.max(nextFlowerAt, t + 1.5);
-  if (!canAnimate()) renderFrame();
+  if (!canAnimate() && !orbitFramePending) {
+    orbitFramePending = true;
+    requestAnimationFrame(() => {
+      orbitFramePending = false;
+      if (rendererAvailable && cardOpen && !document.hidden && !canAnimate()) renderFrame();
+    });
+  }
+}
+
+cv.addEventListener('pointermove', (event) => {
+  if (event.pointerType !== 'mouse') return;
+  const bounds = cv.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const x = 2 * (event.clientX - bounds.left) / bounds.width - 1;
+  const y = 2 * (event.clientY - bounds.top) / bounds.height - 1;
+  setFlowerOrbit(x * ORBIT_YAW_LIMIT, y * ORBIT_PITCH_LIMIT);
+});
+cv.addEventListener('birthday:flower-drag', ({ detail: { dx, dy } }) => {
+  setFlowerOrbit(orbitYaw + dx * 0.009, orbitPitch + dy * 0.009);
 });
 
 document.addEventListener('birthday:opened', () => {

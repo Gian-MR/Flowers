@@ -8,7 +8,7 @@ const flowerView = document.getElementById('flower-view');
 const card = document.querySelector('.birthday-card');
 const flowerCanvas = document.getElementById('gl');
 
-function bindDrag(surface, onMove) {
+function bindDrag(surface, onMove, { skipMouse = false } = {}) {
   let pointer = null;
   let lastX = 0;
   let lastY = 0;
@@ -16,6 +16,7 @@ function bindDrag(surface, onMove) {
 
   surface.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
+    if (skipMouse && event.pointerType === 'mouse') return;
     pointer = event.pointerId;
     lastX = event.clientX;
     lastY = event.clientY;
@@ -70,7 +71,7 @@ bindDrag(card, (dx, dy) => {
 
 bindDrag(flowerCanvas, (dx, dy) => {
   flowerCanvas.dispatchEvent(new CustomEvent('birthday:flower-drag', { detail: { dx, dy } }));
-});
+}, { skipMouse: true });
 
 function setFlowersOnly(flowersOnly) {
   document.body.dataset.view = flowersOnly ? 'flowers' : 'card';
